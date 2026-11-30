@@ -9,6 +9,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 from models import Service, Ticket, User, db
+from queries import waiting_list
 
 load_dotenv()
 
@@ -210,35 +211,31 @@ def staff_dashboard():
 
     services = all_services()
 
-    waiting = db.session.scalars(
-        db.select(Ticket)
-        .where(Ticket.status == "waiting")
-        .order_by(Ticket.created_at, Ticket.id)
-    ).all()
-
-    total_waiting = len(waiting)
+    # One joined query gets active tickets and the details used by the template.
+    active_queue = waiting_list()
+    all_waiting = [ticket for ticket in active_queue if ticket.status == "waiting"]
+    waiting = all_waiting
+    total_waiting = len(all_waiting)
 
     # Waiting tickets per service
     counts = {
-        s.id: sum(1 for t in waiting if t.service_id == s.id)
+        s.id: sum(1 for t in all_waiting if t.service_id == s.id)
         for s in services
     }
 
     # Filter by service
     if service_id:
-        waiting = [t for t in waiting if t.service_id == service_id]
+        waiting = [ticket for ticket in waiting if ticket.service_id == service_id]
 
     # Search by name or ticket number
     if q:
         waiting = [
-            t for t in waiting
-            if q in t.user.name.lower() or q in str(t.id)
+            ticket for ticket in waiting
+            if q in ticket.person.lower() or q in str(ticket.id)
         ]
 
-    serving = db.session.scalar(
-        db.select(Ticket)
-        .where(Ticket.status == "called")
-        .order_by(Ticket.created_at)
+    serving = next(
+        (ticket for ticket in active_queue if ticket.status == "called"), None
     )
 
     names = {s.id: s.name for s in services}
