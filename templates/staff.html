@@ -124,7 +124,13 @@
                   data-joined-at="{{ t.created_at.isoformat() }}">
                 {{ t.created_at|waiting_time }}
               </td>
-              <td><span class="badge status-pill status-sm status-{{ t.status }}">{{ t.status|upper }}</span></td>
+              <td>
+                {% if t.waiting_long %}
+                  <span class="badge status-pill status-sm status-waiting-long queue-status-badge" data-ticket-id="{{ t.id }}">WAITING LONG</span>
+                {% else %}
+                  <span class="badge status-pill status-sm status-{{ t.status }} queue-status-badge" data-ticket-id="{{ t.id }}">{{ t.status|upper }}</span>
+                {% endif %}
+              </td>
               <td>
                 <div class="row-actions">
                     {{ post_btn(url_for('staff_action', ticket_id=t.id, action='call'),
@@ -163,6 +169,12 @@
               data-joined-at="{{ t.created_at.isoformat() }}">
           {{ t.created_at|waiting_time }}
         </span>
+        <br>
+        {% if t.waiting_long %}
+          <span class="badge status-pill status-sm status-waiting-long queue-status-badge" data-ticket-id="{{ t.id }}">WAITING LONG</span>
+        {% else %}
+          <span class="badge status-pill status-sm status-{{ t.status }} queue-status-badge" data-ticket-id="{{ t.id }}">{{ t.status|upper }}</span>
+        {% endif %}
       </span>
       <div class="queue-item-actions">
         {{ post_btn(url_for('staff_action', ticket_id=t.id, action='call'),

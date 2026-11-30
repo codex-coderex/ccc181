@@ -52,6 +52,14 @@ if (staffQueueState) {
       if (!response.ok) return;
 
       const data = await response.json();
+      const waitingLongIds = new Set(data.waiting_long_ids.map(String));
+
+      document.querySelectorAll(".queue-status-badge").forEach((badge) => {
+        const isWaitingLong = waitingLongIds.has(badge.dataset.ticketId);
+        badge.classList.toggle("status-waiting-long", isWaitingLong);
+        badge.classList.toggle("status-waiting", !isWaitingLong);
+        badge.textContent = isWaitingLong ? "WAITING LONG" : "WAITING";
+      });
 
       const previous = JSON.parse(staffQueueState.dataset.state);
       const current = [data.waiting_ids, data.serving_id];

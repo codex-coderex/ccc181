@@ -9,7 +9,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 from models import Service, Ticket, User, db
-from queries import queue_position, waiting_list
+from queries import daily_summary, queue_position, services_today, waiting_list
 
 load_dotenv()
 
@@ -244,37 +244,41 @@ def staff_dashboard():
         q=q
     )
 
+
+@app.get("/staff/reports")
+def staff_reports():
+    return render_template(
+        "reports.html",
+        days=daily_summary(),
+        services=services_today(),
+    )
+
+
 # Listens to queue state in db
 @app.get("/staff/queue-state.json")
 def staff_queue_state():
     service_id = request.args.get("service_id", type=int)
     q = request.args.get("q", "").strip().lower()
 
-    stmt = (
-        db.select(Ticket)
-        .where(Ticket.status == "waiting")
-        .order_by(Ticket.created_at, Ticket.id)
-    )
+    active_queue = waiting_list()
+    waiting = [ticket for ticket in active_queue if ticket.status == "waiting"]
 
     if service_id:
-        stmt = stmt.where(Ticket.service_id == service_id)
-
-    waiting = db.session.scalars(stmt).all()
+        waiting = [ticket for ticket in waiting if ticket.service_id == service_id]
 
     if q:
         waiting = [
-            t for t in waiting
-            if q in t.user.name.lower() or q in str(t.id)
+            ticket for ticket in waiting
+            if q in ticket.person.lower() or q in str(ticket.id)
         ]
 
-    serving = db.session.scalar(
-        db.select(Ticket)
-        .where(Ticket.status == "called")
-        .order_by(Ticket.created_at, Ticket.id)
+    serving = next(
+        (ticket for ticket in active_queue if ticket.status == "called"), None
     )
 
     return {
-        "waiting_ids": [t.id for t in waiting],
+        "waiting_ids": [ticket.id for ticket in waiting],
+        "waiting_long_ids": [ticket.id for ticket in waiting if ticket.waiting_long],
         "serving_id": serving.id if serving else None,
     }
 
