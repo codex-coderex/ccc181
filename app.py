@@ -9,7 +9,13 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 from models import Service, Ticket, User, db
-from queries import daily_summary, queue_position, services_today, waiting_list
+from queries import (
+    call_next as call_next_ticket,
+    daily_summary,
+    queue_position,
+    services_today,
+    waiting_list,
+)
 
 load_dotenv()
 
@@ -290,34 +296,15 @@ def call_next():
     serving = db.session.scalar(
         db.select(Ticket).filter_by(status="called")
     )
-
     if serving is not None:
         flash("Finish serving the current ticket first.", "warning")
-        return redirect(url_for("staff_dashboard"))
+        return redirect(url_for("staff_dashboard", service_id=service_id))
 
-    # Find the first waiting ticket
-    stmt = (
-        db.select(Ticket)
-        .filter_by(status="waiting")
-        .order_by(Ticket.created_at, Ticket.id)
-        .limit(1)
-    )
-
-    # Apply service filter if one was selected
-    if service_id:
-        stmt = stmt.where(Ticket.service_id == service_id)
-
-    nxt = db.session.scalar(stmt)
+    nxt = call_next_ticket(service_id)
 
     if nxt is None:
-        flash("Nobody is waiting.", "info")
+        flash("No one is waiting for that service.", "info")
     else:
-        nxt.status = "called"
-        nxt.called_at = func.now()
-        nxt.assigned_counter = 1
-
-        db.session.commit()
-
         flash(f"Ticket #{nxt.id} called.", "info")
 
     return redirect(url_for("staff_dashboard", service_id=service_id))

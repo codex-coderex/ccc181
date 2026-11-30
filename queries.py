@@ -2,7 +2,7 @@
 
 from sqlalchemy import text
 
-from models import db
+from models import Ticket, db
 
 
 WAITING_LIST = text("""
@@ -107,3 +107,31 @@ SERVICES_TODAY = text("""
 def services_today():
     """Return today's ticket count and average completed wait for each service."""
     return db.session.execute(SERVICES_TODAY).mappings().all()
+
+
+def call_next(service_id=None):
+    """Call the oldest waiting ticket for a service. Two staff can never get the same one."""
+    stmt = (
+        db.select(Ticket)
+        .filter_by(status="waiting")
+        .order_by(Ticket.created_at, Ticket.id)
+        .limit(1)
+        .with_for_update(skip_locked=True)
+    )
+    if service_id is not None:
+        stmt = stmt.where(Ticket.service_id == service_id)
+
+    try:
+        t = db.session.scalars(stmt).first()
+        if t is None:
+            db.session.rollback()
+            return None
+
+        t.status = "called"
+        t.called_at = db.func.now()
+        t.assigned_counter = 1
+        db.session.commit()
+        return t
+    except Exception:
+        db.session.rollback()
+        raise
