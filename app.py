@@ -9,7 +9,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 from models import Service, Ticket, User, db
-from queries import waiting_list
+from queries import queue_position, waiting_list
 
 load_dotenv()
 
@@ -149,32 +149,17 @@ def join():
 
 
 # Queue and ticket status routes (My place)
-def people_ahead(t):
-    """Count tickets still waiting for the same service that joined before t."""
-    stmt = (db.select(func.count())
-            .select_from(Ticket)
-            .where(
-                Ticket.service_id == t.service_id,
-                Ticket.status == "waiting",
-                (Ticket.created_at < t.created_at) |
-                    (
-                        (Ticket.created_at == t.created_at) &
-                        (Ticket.id < t.id)
-                    )
-                )
-            )
-    return db.session.scalar(stmt)
-
-
 @app.get("/queue/<int:ticket_id>")
 def ticket(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)
+    position, in_line = queue_position(t.id)
 
     return render_template(
         "ticket.html",
         ticket=t,
         service=t.service,
-        ahead=people_ahead(t),
+        position=position,
+        in_line=in_line,
         now=datetime.now(PH_TIME)
     )
 
@@ -197,10 +182,13 @@ def leave(ticket_id):
 @app.get("/queue/<int:ticket_id>/status.json")
 def ticket_status(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)
-    return {"status": t.status, 
-            "ahead": people_ahead(t),
-            "assigned_counter": t.assigned_counter,
-        }
+    position, in_line = queue_position(t.id)
+    return {
+        "status": t.status,
+        "position": position,
+        "in_line": in_line,
+        "assigned_counter": t.assigned_counter,
+    }
 
 
 # Staff dashboard and actions
