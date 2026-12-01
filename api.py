@@ -1,5 +1,8 @@
+import re
+
 from flask import Blueprint, current_app, request, url_for
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from werkzeug.exceptions import HTTPException
 
 from models import Service, Ticket, User, db
@@ -114,3 +117,236 @@ def list_tickets():
 @api.get("/tickets/<int:ticket_id>")
 def get_ticket(ticket_id):
     return ticket_json(db.get_or_404(Ticket, ticket_id))
+
+
+def validate_ticket(data):
+    errors = {}
+
+    name = data.get("name")
+    if not isinstance(name, str) or not name.strip() or len(name.strip()) > 80:
+        errors["name"] = "Required, up to 80 characters."
+
+    phone = data.get("phone")
+    if not isinstance(phone, str):
+        errors["phone"] = "Enter a valid mobile number."
+    else:
+        digits = re.sub(r"[\s-]", "", phone.strip())
+        if re.fullmatch(r"(?:\+?63|0)(9[0-9]{9})", digits) is None:
+            errors["phone"] = "Enter a valid mobile number, like 09171234567."
+
+    email = data.get("email", "")
+    if email is None:
+        email = ""
+    if not isinstance(email, str):
+        errors["email"] = "Enter a valid email address, or leave it blank."
+    elif email.strip() and (
+        len(email.strip()) > 120
+        or re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email.strip()) is None
+    ):
+        errors["email"] = "Enter a valid email address, or leave it blank."
+
+    service_id = data.get("service_id")
+    if not isinstance(service_id, int) or isinstance(service_id, bool):
+        errors["service_id"] = "Required integer."
+    else:
+        service = db.session.get(Service, service_id)
+        if service is None or not service.is_active:
+            errors["service_id"] = "Choose an active service."
+
+    return errors
+
+
+@api.post("/tickets")
+def create_ticket():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return problem(400, "Body must be a JSON object.")
+
+    errors = validate_ticket(data)
+    if errors:
+        return problem(422, "Invalid ticket.", errors)
+
+    name = data["name"].strip()
+    digits = re.sub(r"[\s-]", "", data["phone"].strip())
+    match = re.fullmatch(r"(?:\+?63|0)(9[0-9]{9})", digits)
+    if match is None:
+        return problem(
+            422,
+            "Invalid ticket.",
+            {"phone": "Enter a valid mobile number, like 09171234567."},
+        )
+    phone = "0" + match.group(1)
+    email = data.get("email")
+    email = email.strip().lower() if isinstance(email, str) else ""
+
+    user = db.session.scalar(db.select(User).filter_by(phone=phone))
+    if user is not None:
+        active_ticket = db.session.scalar(
+            db.select(Ticket).where(
+                Ticket.user_id == user.id,
+                Ticket.status.in_(["waiting", "called"]),
+            )
+        )
+        if active_ticket is not None:
+            return problem(
+                409,
+                "Customer already has an active ticket.",
+                {"phone": f"Use active ticket #{active_ticket.id}."},
+            )
+    else:
+        user = User(name=name, phone=phone, email=email or None)
+
+    ticket = Ticket(user=user, service_id=data["service_id"])
+    db.session.add(ticket)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return problem(
+            409,
+            "Customer already has an active ticket.",
+            {"phone": "This customer may already have an active ticket."},
+        )
+
+    return (
+        ticket_json(ticket),
+        201,
+        {"Location": url_for("api.get_ticket", ticket_id=ticket.id)},
+    )
+
+
+NEXT = {
+    "waiting": {"called", "left", "no-show"},
+    "called": {"served", "no-show"},
+}
+
+
+@api.patch("/tickets/<int:ticket_id>")
+def update_ticket(ticket_id):
+    ticket = db.get_or_404(Ticket, ticket_id)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or "status" not in data:
+        return problem(422, "Invalid change.", {"status": "Required."})
+
+    new_status = data["status"]
+    if not isinstance(new_status, str) or new_status not in STATUSES:
+        return problem(
+            422,
+            "Invalid change.",
+            {"status": f"Must be one of {sorted(STATUSES)}."},
+        )
+
+    if new_status not in NEXT.get(ticket.status, set()):
+        return problem(409, f"Cannot go from {ticket.status} to {new_status}.")
+
+    if new_status == "called":
+        serving = db.session.scalar(
+            db.select(Ticket).filter_by(status="called")
+        )
+        if serving is not None:
+            return problem(409, "Another ticket is already called.")
+        ticket.called_at = func.now()
+        ticket.assigned_counter = 1
+
+    ticket.status = new_status
+    db.session.commit()
+    return ticket_json(ticket)
+
+
+def validate_service_name(name, service_id=None):
+    errors = {}
+    if not isinstance(name, str) or not name.strip() or len(name.strip()) > 60:
+        errors["name"] = "Required, up to 60 characters."
+    else:
+        stmt = db.select(Service).where(
+            func.lower(Service.name) == name.strip().lower()
+        )
+        if service_id is not None:
+            stmt = stmt.where(Service.id != service_id)
+        if db.session.scalar(stmt) is not None:
+            errors["name"] = "A service with this name already exists."
+    return errors
+
+
+@api.post("/services")
+def create_service():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return problem(400, "Body must be a JSON object.")
+
+    errors = validate_service_name(data.get("name"))
+    for field in data.keys() - {"name"}:
+        errors[field] = "Unknown field."
+    if errors:
+        return problem(422, "Invalid service.", errors)
+
+    service = Service(name=data["name"].strip())
+    db.session.add(service)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return problem(
+            422,
+            "Invalid service.",
+            {"name": "A service with this name already exists."},
+        )
+
+    return service_json(service), 201
+
+
+@api.patch("/services/<int:service_id>")
+def update_service(service_id):
+    service = db.get_or_404(Service, service_id)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return problem(400, "Body must be a JSON object.")
+
+    errors = {}
+    for field in data.keys() - {"name", "is_active"}:
+        errors[field] = "Unknown field."
+    if not data:
+        errors["name"] = "Provide a name or is_active value."
+    if "name" in data:
+        errors.update(validate_service_name(data["name"], service.id))
+    if "is_active" in data and not isinstance(data["is_active"], bool):
+        errors["is_active"] = "Use true or false."
+    if errors:
+        return problem(422, "Invalid service change.", errors)
+
+    if "name" in data:
+        service.name = data["name"].strip()
+    if "is_active" in data:
+        service.is_active = data["is_active"]
+
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return problem(
+            422,
+            "Invalid service change.",
+            {"name": "A service with this name already exists."},
+        )
+
+    return service_json(service)
+
+
+@api.delete("/tickets/<int:ticket_id>")
+def delete_ticket(ticket_id):
+    db.session.delete(db.get_or_404(Ticket, ticket_id))
+    db.session.commit()
+    return "", 204
+
+
+@api.post("/services/<int:service_id>/call-next")
+def api_call_next(service_id):
+    db.get_or_404(Service, service_id)
+    serving = db.session.scalar(db.select(Ticket).filter_by(status="called"))
+    if serving is not None:
+        return problem(409, "A ticket is already being served.")
+
+    ticket = call_next(service_id)
+    if ticket is None:
+        return problem(409, "No one is waiting for this service.")
+    return ticket_json(ticket)
