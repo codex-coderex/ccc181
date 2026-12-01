@@ -7,6 +7,7 @@ from flask import Flask, abort, flash, redirect, render_template, request, url_f
 from flask_migrate import Migrate
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
+from api import api
 
 from models import Service, Ticket, User, db
 from queries import (
@@ -26,6 +27,8 @@ app.config["SQLALCHEMY_ECHO"] = os.environ.get("SQLALCHEMY_ECHO") == "1"
 
 db.init_app(app)
 migrate = Migrate(app, db)
+
+app.register_blueprint(api)
 
 # Timezones and Time calculations
 PH_TIME = timezone(timedelta(hours=8))

@@ -20,11 +20,11 @@ The last question supports Michael's goal to keep the counters busy. It helps hi
 
 ## 1b. API endpoints
 
-Every endpoint starts with `/api/v1`. List endpoints use paging. The API includes services, which are a resource in the SignalQ setting. Staff can add, rename, and deactivate services in the web app. These endpoints add the same actions to the API under FR-07.
+Every endpoint starts with `/api/v1`. The ticket list uses paging. The API includes services, which are a resource in the SignalQ setting. Staff can add, rename, and deactivate services in the web app. These endpoints add the same actions to the API under FR-07.
 
 | Method and path | Purpose | Success | Errors | Requirement |
 | --- | --- | --- | --- | --- |
-| `GET /api/v1/services` | List active services | 200 | 400: invalid page or filter | FR-01, FR-07 |
+| `GET /api/v1/services` | List active services | 200 | | FR-01, FR-07 |
 | `POST /api/v1/services` | Add a service | 201 | 400: invalid JSON; 422: invalid or duplicate name | FR-07 |
 | `PATCH /api/v1/services/{id}` | Rename or activate or deactivate a service | 200 | 400: invalid JSON; 404: service not found; 422: invalid fields | FR-07 |
 | `GET /api/v1/tickets?status=waiting` | List tickets. Filter by status or service. Use paging. | 200 | 400: invalid filter or page | FR-04 |
