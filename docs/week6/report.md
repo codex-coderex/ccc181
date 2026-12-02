@@ -10,7 +10,7 @@
 | **Student ID** | 2024-0480 |
 | **Section** | CS3B |
 | **Date** | December 2, 2026 |
-| **Pull request** | [Link] |
+| **Pull request** | [Week 6 pull request](https://github.com/codex-coderex/ccc181/pull/6) |
 
 ## 2. Plan
 
