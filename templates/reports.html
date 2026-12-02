@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Reports · SignalQ{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 mb-1">Queue Reports</h1>
+    <p class="text-muted mb-0">Daily ticket outcomes and today's service wait times.</p>
+  </div>
+</div>
+
+{% if not days %}
+  <div class="alert alert-info" role="status">
+    No tickets have been recorded yet. Daily totals will appear after a customer joins the queue.
+  </div>
+{% endif %}
+
+<section class="mb-4" aria-labelledby="daily-summary-title">
+  <h2 id="daily-summary-title" class="h4 mb-3">Daily Summary</h2>
+  <div class="bg-white border rounded-3 overflow-hidden">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <caption class="small text-secondary bg-light px-3 py-2 caption-bottom">Ticket totals and outcomes for the latest seven days with tickets</caption>
+        <thead class="table-light">
+          <tr>
+            <th scope="col" class="ps-3">Date</th>
+            <th scope="col">Joined</th>
+            <th scope="col">Served</th>
+            <th scope="col">No-show</th>
+            <th scope="col">Left</th>
+            <th scope="col" class="text-end pe-3">Served %</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for day in days %}
+          <tr>
+            <th scope="row" class="ps-3 fw-medium">{{ day.day.strftime('%b %d, %Y') }}</th>
+            <td>{{ day.joined }}</td>
+            <td>{{ day.served }}</td>
+            <td>{{ day.no_show }}</td>
+            <td>{{ day.left_queue }}</td>
+            <td class="text-end pe-3">{{ day.served_pct }}%</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="text-center">No daily totals to show yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="service-summary-title">
+  <h2 id="service-summary-title" class="h4 mb-3">Today by Service</h2>
+  <div class="bg-white border rounded-3 overflow-hidden">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <caption class="small text-secondary bg-light px-3 py-2 caption-bottom">Today's ticket count and average wait before staff called each ticket</caption>
+        <thead class="table-light">
+          <tr>
+            <th scope="col" class="ps-3">Service</th>
+            <th scope="col">Tickets</th>
+            <th scope="col" class="text-end pe-3">Average wait</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in services %}
+          <tr>
+            <th scope="row" class="ps-3 fw-medium">{{ s.name }}</th>
+            <td>{{ s.tickets }}</td>
+            <td class="text-end pe-3">
+              {% if s.avg_wait is not none %}
+                {% set wait_seconds = s.avg_wait.total_seconds()|int %}
+                {% if wait_seconds < 60 %}
+                  {{ wait_seconds }} seconds
+                {% else %}
+                  {{ wait_seconds // 60 }} min {{ wait_seconds % 60 }} sec
+                {% endif %}
+              {% else %}
+                —
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3" class="text-center">No services to show.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

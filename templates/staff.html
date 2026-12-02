@@ -33,11 +33,11 @@
       <div class="serving-body">
         {% if serving %}
           <p class="serving-number d-md-none">#{{ serving.id }}</p>
-          <p class="serving-name">{{ serving.user.name }}</p>
+          <p class="serving-name">{{ serving.person }}</p>
           <dl class="serving-details">
-            <div><dt>Mobile Number:</dt><dd>{{ serving.user.phone }}</dd></div>
-            <div><dt>Email:</dt><dd class="text-break">{{ serving.user.email or '—' }}</dd></div>
-            <div><dt>Service:</dt><dd>{{ serving.service.name }}</dd></div>
+            <div><dt>Mobile Number:</dt><dd>{{ serving.phone }}</dd></div>
+            <div><dt>Email:</dt><dd class="text-break">{{ serving.email or '—' }}</dd></div>
+            <div><dt>Service:</dt><dd>{{ serving.service }}</dd></div>
             <div><dt>Time Waited:</dt><dd>{{ serving.created_at|waiting_time }} </dd></div>
           </dl>
         {% else %}
@@ -118,13 +118,19 @@
             {% for t in waiting %}
             <tr>
               <th scope="row">#{{ t.id }}</th>
-              <td>{{ t.user.name }}</td>
-              <td>{{ t.service.name }}</td>
+              <td>{{ t.person }}</td>
+              <td>{{ t.service }}</td>
               <td class="live-wait-time"
                   data-joined-at="{{ t.created_at.isoformat() }}">
                 {{ t.created_at|waiting_time }}
               </td>
-              <td><span class="badge status-pill status-sm status-{{ t.status }}">{{ t.status|upper }}</span></td>
+              <td>
+                {% if t.waiting_long %}
+                  <span class="badge status-pill status-sm status-waiting-long queue-status-badge" data-ticket-id="{{ t.id }}">WAITING LONG</span>
+                {% else %}
+                  <span class="badge status-pill status-sm status-{{ t.status }} queue-status-badge" data-ticket-id="{{ t.id }}">{{ t.status|upper }}</span>
+                {% endif %}
+              </td>
               <td>
                 <div class="row-actions">
                     {{ post_btn(url_for('staff_action', ticket_id=t.id, action='call'),
@@ -157,12 +163,18 @@
     <li class="queue-item">
       <span class="queue-item-number">#{{ t.id }}</span>
       <span class="queue-item-info">
-        <strong>{{ t.user.name }}</strong><br>
-        {{ t.service.name }} ·
+        <strong>{{ t.person }}</strong><br>
+        {{ t.service }} ·
         <span class="live-wait-time"
               data-joined-at="{{ t.created_at.isoformat() }}">
           {{ t.created_at|waiting_time }}
         </span>
+        <br>
+        {% if t.waiting_long %}
+          <span class="badge status-pill status-sm status-waiting-long queue-status-badge" data-ticket-id="{{ t.id }}">WAITING LONG</span>
+        {% else %}
+          <span class="badge status-pill status-sm status-{{ t.status }} queue-status-badge" data-ticket-id="{{ t.id }}">{{ t.status|upper }}</span>
+        {% endif %}
       </span>
       <div class="queue-item-actions">
         {{ post_btn(url_for('staff_action', ticket_id=t.id, action='call'),

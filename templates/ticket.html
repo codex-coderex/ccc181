@@ -23,13 +23,11 @@
         <div id="live-position" class="fs-5" aria-live="polite">
           <p class="mb-1">
             {% if ticket.status == 'waiting' %}
-              {% if ahead == 0 %}
-                <strong>You're next!</strong>
-              {% elif ahead == 1 %}
-                There is <strong>1 person</strong> ahead of you.
-              {% else %}
-                There are <strong>{{ ahead }}</strong> people ahead of you.
+              {% if position == 1 %}
+                <strong>You're next!</strong><br>
               {% endif %}
+              You are number <strong>{{ position }}</strong> of
+              <strong>{{ in_line }}</strong> in line.
             {% elif ticket.status == 'called' %}
               <strong>You are being called.</strong>
             {% elif ticket.status == 'served' %}
@@ -98,10 +96,10 @@
     "no-show": "<strong>You missed your call.</strong> Please see the staff."
   };
 
-  function waitingMessage(ahead) {
-    if (ahead === 0) return "<strong>You're next!</strong>";
-    if (ahead === 1) return "There is <strong>1 person</strong> ahead of you.";
-    return "There are <strong>" + ahead + "</strong> people ahead of you.";
+  function waitingMessage(position, inLine) {
+    const nextMessage = position === 1 ? "<strong>You're next!</strong><br>" : "";
+    return nextMessage + "You are number <strong>" + position +
+      "</strong> of <strong>" + inLine + "</strong> in line.";
   }
 
   async function refreshStatus() {
@@ -116,7 +114,7 @@
 
       const lines = document.querySelectorAll("#live-position p");
       lines[0].innerHTML = data.status === "waiting"
-        ? waitingMessage(data.ahead)
+        ? waitingMessage(data.position, data.in_line)
         : messages[data.status];
       lines[1].innerHTML = "Counter: <strong>" + (data.assigned_counter ?? "None") + "</strong>";
 

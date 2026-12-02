@@ -4,6 +4,8 @@ SignalQ is a queue management system for a telecom service center. Customers get
 
 Full Requirements: [docs/requirements.md](docs/requirements.md)
 
+API documentation: [docs/api.md](docs/api.md)
+
 ## How to run
 
 ```bash
