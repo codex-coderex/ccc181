@@ -1,8 +1,11 @@
 {
   "info": {
+    "_postman_id": "01f830ce-71e9-47ce-a0b9-c183c260c1c1",
     "name": "SignalQ API",
     "description": "Queue management API for a telecom service center. Based on docs/api.md.",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60659106",
+    "_collection_link": "https://go.postman.co/collection/60659106-01f830ce-71e9-47ce-a0b9-c183c260c1c1?source=collection_link"
   },
   "item": [
     {
@@ -10,6 +13,20 @@
       "item": [
         {
           "name": "List services",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns an array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -25,22 +42,22 @@
               ]
             }
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "List services - method not allowed",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Returns an array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                  "pm.test('Status is 405', () => pm.response.to.have.status(405));",
+                  "pm.test('Title is Method Not Allowed', () => pm.expect(pm.response.json().title).to.eql('Method Not Allowed'));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "List services - method not allowed",
+          ],
           "request": {
             "method": "DELETE",
             "header": [],
@@ -56,22 +73,38 @@
               ]
             }
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "Add service",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 405', () => pm.response.to.have.status(405));",
-                  "pm.test('Title is Method Not Allowed', () => pm.expect(pm.response.json().title).to.eql('Method Not Allowed'));"
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('New service is active', () => pm.expect(pm.response.json().is_active).to.be.true);",
+                  "if (pm.response.code === 201) {",
+                  "  const service = pm.response.json();",
+                  "  pm.collectionVariables.set('new_service_id', service.id);",
+                  "  pm.collectionVariables.set('test_service_name', service.name);",
+                  "} else {",
+                  "  pm.execution.setNextRequest(null);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "['new_service_id', 'test_service_name', 'ticket_id', 'test_phone'].forEach(key => pm.collectionVariables.unset(key));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Add service",
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -80,6 +113,15 @@
                 "value": "application/json"
               }
             ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"SignalQ test {{$guid}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
               "raw": "{{base_url}}/api/v1/services",
               "host": [
@@ -90,35 +132,28 @@
                 "v1",
                 "services"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"API Docs Test Service {{$randomInt}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "Add service - invalid body",
           "event": [
             {
               "listen": "test",
               "script": {
-                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
-                  "const json = pm.response.json();",
-                  "pm.test('Service is active', () => pm.expect(json.is_active).to.be.true);",
-                  "pm.collectionVariables.set('new_service_id', json.id);"
-                ]
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));\r",
+                  "pm.test('Returns the expected error', () => {\r",
+                  "  pm.expect(pm.response.json().title).to.eql('Body must be a JSON object.');\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
               }
             }
-          ]
-        },
-        {
-          "name": "Add service - invalid body",
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -127,45 +162,10 @@
                 "value": "text/plain"
               }
             ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/services",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "services"
-              ]
-            },
             "body": {
               "mode": "raw",
               "raw": "not JSON"
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status is 400', () => pm.response.to.have.status(400));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Add service - duplicate name",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            },
             "url": {
               "raw": "{{base_url}}/api/v1/services",
               "host": [
@@ -176,18 +176,12 @@
                 "v1",
                 "services"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Line Activation\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "Add service - duplicate name",
           "event": [
             {
               "listen": "test",
@@ -199,81 +193,40 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Update service",
+          ],
           "request": {
-            "method": "PATCH",
+            "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/services/{{new_service_id}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "services",
-                "{{new_service_id}}"
-              ]
-            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"API Docs Test Service Renamed {{$randomInt}}\",\n  \"is_active\": true\n}",
+              "raw": "{\n  \"name\": \"{{test_service_name}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Update service - invalid body",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "text/plain"
-              }
-            ],
+            },
             "url": {
-              "raw": "{{base_url}}/api/v1/services/{{new_service_id}}",
+              "raw": "{{base_url}}/api/v1/services",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
                 "v1",
-                "services",
-                "{{new_service_id}}"
+                "services"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "not JSON"
             }
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "Update service - invalid body",
           "event": [
             {
               "listen": "test",
@@ -285,63 +238,19 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Update service - not found",
+          ],
           "request": {
             "method": "PATCH",
             "header": [
               {
                 "key": "Content-Type",
-                "value": "application/json"
+                "value": "text/plain"
               }
             ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/services/999999999",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "services",
-                "999999999"
-              ]
-            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"is_active\": false\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status is 404', () => pm.response.to.have.status(404));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Update service - invalid is_active",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+              "raw": "not JSON"
+            },
             "url": {
               "raw": "{{base_url}}/api/v1/services/{{new_service_id}}",
               "host": [
@@ -353,7 +262,86 @@
                 "services",
                 "{{new_service_id}}"
               ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update service - not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));\r",
+                  "pm.test('Returns the expected error', () => {\r",
+                  "  pm.expect(pm.response.json().title).to.eql('Not Found');\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
+            "url": {
+              "raw": "{{base_url}}/api/v1/services/999999999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "services",
+                "999999999"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update service - invalid is_active",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));\r",
+                  "pm.test('Returns the expected error', () => {\r",
+                  "  pm.expect(pm.response.json().errors.is_active).to.eql('Use true or false.');\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"is_active\": \"false\"\n}",
@@ -362,28 +350,9 @@
                   "language": "json"
                 }
               }
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status is 422', () => pm.response.to.have.status(422));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Call next ticket",
-          "request": {
-            "method": "POST",
-            "header": [],
+            },
             "url": {
-              "raw": "{{base_url}}/api/v1/services/{{service_id}}/call-next",
+              "raw": "{{base_url}}/api/v1/services/{{new_service_id}}",
               "host": [
                 "{{base_url}}"
               ],
@@ -391,26 +360,26 @@
                 "api",
                 "v1",
                 "services",
-                "{{service_id}}",
-                "call-next"
+                "{{new_service_id}}"
               ]
             }
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "Call next ticket - none waiting",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 200 or 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 409]));"
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Title matches', () => pm.expect(pm.response.json().title).to.eql('No one is waiting for this service.'));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Call next ticket - none waiting",
+          ],
           "request": {
             "method": "POST",
             "header": [],
@@ -428,22 +397,26 @@
               ]
             }
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "Call next ticket - not found",
           "event": [
             {
               "listen": "test",
               "script": {
-                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 409', () => pm.response.to.have.status(409));",
-                  "pm.test('Title matches', () => pm.expect(pm.response.json().title).to.eql('No one is waiting for this service.'));"
-                ]
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));\r",
+                  "pm.test('Returns the expected error', () => {\r",
+                  "  pm.expect(pm.response.json().title).to.eql('Not Found');\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
               }
             }
-          ]
-        },
-        {
-          "name": "Call next ticket - not found",
+          ],
           "request": {
             "method": "POST",
             "header": [],
@@ -461,18 +434,7 @@
               ]
             }
           },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status is 404', () => pm.response.to.have.status(404));"
-                ]
-              }
-            }
-          ]
+          "response": []
         }
       ]
     },
@@ -481,6 +443,19 @@
       "item": [
         {
           "name": "List tickets",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Has paging fields', () => pm.expect(json).to.have.all.keys('items', 'limit', 'offset', 'total'));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -518,23 +493,26 @@
               ]
             }
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "List tickets - unknown status",
           "event": [
             {
               "listen": "test",
               "script": {
-                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-                  "const json = pm.response.json();",
-                  "pm.test('Has paging fields', () => pm.expect(json).to.have.all.keys('items', 'limit', 'offset', 'total'));"
-                ]
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));\r",
+                  "pm.test('Returns the expected error', () => {\r",
+                  "  pm.expect(pm.response.json().title).to.eql(\"Unknown status 'nope'.\");\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
               }
             }
-          ]
-        },
-        {
-          "name": "List tickets - unknown status",
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -556,68 +534,43 @@
               ]
             }
           },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status is 400', () => pm.response.to.have.status(400));"
-                ]
-              }
-            }
-          ]
+          "response": []
         },
         {
           "name": "Create ticket",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/tickets",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "tickets"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"API Docs Test User\",\n  \"phone\": \"09981234569\",\n  \"email\": \"\",\n  \"service_id\": {{service_id}}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": [],
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 201 or 409 (active ticket exists)', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));",
-                  "if (pm.response.code === 201) {",
-                  "  pm.collectionVariables.set('ticket_id', pm.response.json().id);",
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "} else {",
+                  "  const ticket = pm.response.json();",
+                  "  pm.collectionVariables.set('ticket_id', ticket.id);",
+                  "  pm.test('Returns a waiting ticket in the test service', () => {",
+                  "    pm.expect(ticket.status).to.eql('waiting');",
+                  "    pm.expect(String(ticket.service_id)).to.eql(String(pm.collectionVariables.get('new_service_id')));",
+                  "  });",
+                  "  pm.test('Location points to the created ticket', () => {",
+                  "    pm.expect(pm.response.headers.get('Location')).to.eql('/api/v1/tickets/' + ticket.id);",
+                  "  });",
                   "}"
                 ]
               }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('test_phone', '09' + (100000000 + Math.floor(Math.random() * 900000000)));"
+                ]
+              }
             }
-          ]
-        },
-        {
-          "name": "Create ticket - duplicate active ticket",
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -626,6 +579,15 @@
                 "value": "application/json"
               }
             ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Docs Test User\",\n  \"phone\": \"{{test_phone}}\",\n  \"email\": \"\",\n  \"service_id\": {{new_service_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
               "raw": "{{base_url}}/api/v1/tickets",
               "host": [
@@ -636,18 +598,12 @@
                 "v1",
                 "tickets"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"API Docs Test User\",\n  \"phone\": \"09981234569\",\n  \"email\": \"\",\n  \"service_id\": {{service_id}}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "Create ticket - duplicate active ticket",
           "event": [
             {
               "listen": "test",
@@ -659,10 +615,7 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Create ticket - invalid",
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -671,50 +624,15 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/tickets",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "tickets"
-              ]
-            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"\",\n  \"phone\": \"123\",\n  \"service_id\": {{service_id}}\n}",
+              "raw": "{\n  \"name\": \"API Docs Test User\",\n  \"phone\": \"{{test_phone}}\",\n  \"email\": \"\",\n  \"service_id\": {{new_service_id}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status is 422', () => pm.response.to.have.status(422));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Create ticket - invalid body",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "text/plain"
-              }
-            ],
+            },
             "url": {
               "raw": "{{base_url}}/api/v1/tickets",
               "host": [
@@ -725,13 +643,61 @@
                 "v1",
                 "tickets"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "not JSON"
             }
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "Create ticket - invalid",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));\r",
+                  "pm.test('Returns the expected error', () => {\r",
+                  "  pm.expect(pm.response.json().errors).to.include.all.keys('name', 'phone');\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"phone\": \"123\",\n  \"service_id\": {{new_service_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/tickets",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tickets"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create ticket - invalid body",
           "event": [
             {
               "listen": "test",
@@ -743,10 +709,51 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "not JSON"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/tickets",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tickets"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "Get ticket",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Reads the waiting test ticket', () => {",
+                  "  const ticket = pm.response.json();",
+                  "  pm.expect(String(ticket.id)).to.eql(String(pm.collectionVariables.get('ticket_id')));",
+                  "  pm.expect(ticket.status).to.eql('waiting');",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -763,97 +770,63 @@
               ]
             }
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "Call next ticket",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                  "pm.test('Call Next returns 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Calls the ticket created by this run', () => {",
+                  "  const ticket = pm.response.json();",
+                  "  pm.expect(String(ticket.id)).to.eql(String(pm.collectionVariables.get('ticket_id')));",
+                  "  pm.expect(ticket.status).to.eql('called');",
+                  "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Get ticket - not found",
+          ],
           "request": {
-            "method": "GET",
+            "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/v1/tickets/999999999",
+              "raw": "{{base_url}}/api/v1/services/{{new_service_id}}/call-next",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
                 "v1",
-                "tickets",
-                "999999999"
+                "services",
+                "{{new_service_id}}",
+                "call-next"
               ]
             }
           },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status is 404', () => pm.response.to.have.status(404));"
-                ]
-              }
-            }
-          ]
+          "response": []
         },
         {
           "name": "Update ticket status",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/tickets/{{ticket_id}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "tickets",
-                "{{ticket_id}}"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"status\": \"left\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": [],
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Marks the test ticket served', () => {",
+                  "  const ticket = pm.response.json();",
+                  "  pm.expect(String(ticket.id)).to.eql(String(pm.collectionVariables.get('ticket_id')));",
+                  "  pm.expect(ticket.status).to.eql('served');",
+                  "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Update ticket status - invalid transition",
+          ],
           "request": {
             "method": "PATCH",
             "header": [
@@ -862,18 +835,6 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/tickets/{{ticket_id}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "tickets",
-                "{{ticket_id}}"
-              ]
-            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"status\": \"served\"\n}",
@@ -882,23 +843,40 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/tickets/{{ticket_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tickets",
+                "{{ticket_id}}"
+              ]
             }
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "Update ticket status - invalid transition",
           "event": [
             {
               "listen": "test",
               "script": {
-                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 409', () => pm.response.to.have.status(409));"
-                ]
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));\r",
+                  "pm.test('Returns the expected error', () => {\r",
+                  "  pm.expect(pm.response.json().title).to.eql('Cannot go from served to served.');\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
               }
             }
-          ]
-        },
-        {
-          "name": "Update ticket status - invalid value",
+          ],
           "request": {
             "method": "PATCH",
             "header": [
@@ -907,6 +885,15 @@
                 "value": "application/json"
               }
             ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"served\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
               "raw": "{{base_url}}/api/v1/tickets/{{ticket_id}}",
               "host": [
@@ -918,7 +905,36 @@
                 "tickets",
                 "{{ticket_id}}"
               ]
-            },
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update ticket status - invalid value",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));\r",
+                  "pm.test('Returns the expected error', () => {\r",
+                  "  pm.expect(pm.response.json().errors).to.have.property('status');\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"status\": \"unknown\"\n}",
@@ -927,23 +943,36 @@
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/tickets/{{ticket_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tickets",
+                "{{ticket_id}}"
+              ]
             }
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "Delete ticket",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 422', () => pm.response.to.have.status(422));"
+                  "pm.test('Status is 204', () => pm.response.to.have.status(204));",
+                  "pm.test('Response has no body', () => pm.expect(pm.response.text()).to.eql(''));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Delete ticket",
+          ],
           "request": {
             "method": "DELETE",
             "header": [],
@@ -960,26 +989,27 @@
               ]
             }
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "Get ticket - not found",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+                  "pm.test('Deleted test ticket returns 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Returns a JSON not-found error', () => pm.expect(pm.response.json().title).to.eql('Not Found'));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Delete ticket - not found",
+          ],
           "request": {
-            "method": "DELETE",
+            "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/v1/tickets/999999999",
+              "raw": "{{base_url}}/api/v1/tickets/{{ticket_id}}",
               "host": [
                 "{{base_url}}"
               ],
@@ -987,24 +1017,99 @@
                 "api",
                 "v1",
                 "tickets",
-                "999999999"
+                "{{ticket_id}}"
               ]
             }
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "Delete ticket - not found",
           "event": [
             {
               "listen": "test",
               "script": {
-                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 404', () => pm.response.to.have.status(404));"
-                ]
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));\r",
+                  "pm.test('Returns the expected error', () => {\r",
+                  "  pm.expect(pm.response.json().title).to.eql('Not Found');\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/tickets/{{ticket_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tickets",
+                "{{ticket_id}}"
+              ]
+            }
+          },
+          "response": []
         }
       ]
+    },
+    {
+      "name": "Update service",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Test service is deactivated', () => {",
+              "  const service = pm.response.json();",
+              "  pm.expect(String(service.id)).to.eql(String(pm.collectionVariables.get('new_service_id')));",
+              "  pm.expect(service.is_active).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"SignalQ done {{$guid}}\",\n  \"is_active\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/services/{{new_service_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "services",
+            "{{new_service_id}}"
+          ]
+        }
+      },
+      "response": []
     }
   ],
   "variable": [
@@ -1013,15 +1118,19 @@
       "value": "http://127.0.0.1:5000"
     },
     {
-      "key": "service_id",
-      "value": "1"
+      "key": "new_service_id",
+      "value": ""
+    },
+    {
+      "key": "test_service_name",
+      "value": ""
     },
     {
       "key": "ticket_id",
-      "value": "1"
+      "value": ""
     },
     {
-      "key": "new_service_id",
+      "key": "test_phone",
       "value": ""
     }
   ]

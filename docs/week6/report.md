@@ -89,6 +89,7 @@ WITH daily AS (
            COUNT(*) FILTER (WHERE status = 'no-show') AS no_show,
            COUNT(*) FILTER (WHERE status = 'left') AS left_queue
     FROM tickets
+    WHERE CAST(:service_id AS integer) IS NULL OR service_id = :service_id
     GROUP BY 1
 )
 SELECT day,
@@ -104,9 +105,10 @@ LIMIT 7;
 
 **Requirement:** FR-06 and NFR-04. Staff can review ticket outcomes, and completed ticket records remain available for reports.
 
-![Reports page with the Daily Summary and Today by Service tables](screenshots/queue_reports.png)
 
-This screenshot shows both report tables while the database had no tickets. It records the page layout, but it does not show calculated ticket totals.
+Staff can now select a service in Daily Summary to see its no-shows by date. I would still add average time to call by service and date.
+
+![Reports page with the Daily Summary and Today by Service tables](screenshots/queue_reports.png)
 
 ### Ticket totals and average wait by service
 
@@ -152,6 +154,8 @@ I checked the daily summary and the ticket totals for each service by hand, then
 | Query | Expected by hand | Actual | Match? |
 | --- | --- | --- | --- |
 | Daily summary, November 30 | Joined 8, served 5, no-show 0, left 1, served 62.5% | Joined 8, served 5, no-show 0, left 1, served 62.5% | Yes |
+| Daily Summary, Dec 6 - All services | Joined 4, served 1, no-show 2, left 1, served 25.0% | Joined 4, served 1, no-show 2, left 1, served 25.0% | Yes |
+| Daily Summary, Dec 6 - SIM Registration | Joined 1, served 1, no-show 0, left 0, served 100.0% | Joined 1, served 1, no-show 0, left 0, served 100.0% | Yes |
 | Today by service: SIM & eSIM Registration | 3 tickets | 3 tickets | Yes |
 | Today by service: Postpaid Mobile Applications | 2 tickets | 2 tickets | Yes |
 | Today by service: Bill Payment & Inquiry | 1 ticket | 1 ticket | Yes |
@@ -239,7 +243,7 @@ The API lets another client, such as the Flutter app, use SignalQ's queue featur
 
 ## 8. Tests
 
-I ran the exported collection in Postman. The Collection Runner completed 34 tests with no failures or errors.
+I ran the exported collection in Postman. The Collection Runner completed 51 tests with no failures or errors.
 
 ![Postman Collection Runner results](screenshots/postman_results.png)
 
@@ -247,7 +251,7 @@ I ran the exported collection in Postman. The Collection Runner completed 34 tes
 
 **Hardest part:** Learning Postman and building a test collection took the most time. I had to put requests in the right order, save IDs as variables, and check both successful and failed responses. I also found the `EXPLAIN ANALYZE` output difficult to read. PostgreSQL used a bitmap heap scan before and after the migration, so I compared the index and estimated cost to understand the change. I also had trouble running the collection because my local and cloud Postman workspaces had different configurations.
 
-**What I would change before the Flutter activity:** I would add authentication and role checks for staff actions. The API can call or manage tickets, so it should check that a request comes from a staff member before it allows those changes. I would also add Michael's no-show report by service and day, with the average time from ticket creation to staff call. I proposed this report in Week 4, but it is not part of the current app.
+**What I would change before the Flutter activity:** I would add authentication and role checks for staff actions. The API can call or manage tickets, so it should check that a request comes from a staff member before it allows those changes. 
 
 ## 10. Declaration
 

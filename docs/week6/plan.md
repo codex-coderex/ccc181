@@ -15,8 +15,9 @@ This plan lists the questions for the database and the endpoints for the API. It
 | How many tickets did each service receive today? Include services with no tickets. | Staff (Michael) | FR-04, FR-07 | `LEFT JOIN` and `GROUP BY` |
 | Which waiting customers have waited longer than the average completed wait? | Staff (Michael) | FR-04, FR-06 | Scalar subquery |
 | What is the average wait for each service today? | Staff (Michael) | FR-04, FR-05, FR-06 | `AVG` with `GROUP BY` and `LEFT JOIN` |
+| How many no-shows did each service have on each day? | Staff (Michael) | FR-04, FR-06 | `GROUP BY` with `FILTER` and an optional service filter |
 
-The last question supports Michael's goal to keep the counters busy. It helps him find services with long waits.
+The last question supports Michael's goal to keep the counters busy. He can select a service in Daily Summary to see its no-shows by date. The All services view shows the combined daily totals.
 
 ## 1b. API endpoints
 

@@ -71,6 +71,7 @@ DAILY_SUMMARY = text("""
                COUNT(*) FILTER (WHERE status = 'no-show') AS no_show,
                COUNT(*) FILTER (WHERE status = 'left') AS left_queue
         FROM tickets
+        WHERE CAST(:service_id AS integer) IS NULL OR service_id = :service_id
         GROUP BY 1
     )
     SELECT day,
@@ -85,9 +86,11 @@ DAILY_SUMMARY = text("""
 """)
 
 
-def daily_summary():
-    """Return ticket totals and outcomes for the latest seven days."""
-    return db.session.execute(DAILY_SUMMARY).mappings().all()
+def daily_summary(service_id=None):
+    """Return daily ticket outcomes, optionally limited to one service."""
+    return db.session.execute(
+        DAILY_SUMMARY, {"service_id": service_id}
+    ).mappings().all()
 
 
 SERVICES_TODAY = text("""
