@@ -256,10 +256,17 @@ def staff_dashboard():
 
 @app.get("/staff/reports")
 def staff_reports():
+    service_options = all_services()
+    service_id = request.args.get("service_id", type=int)
+    if not any(service.id == service_id for service in service_options):
+        service_id = None
+
     return render_template(
         "reports.html",
-        days=daily_summary(),
+        days=daily_summary(service_id),
         services=services_today(),
+        service_options=service_options,
+        selected_service_id=service_id,
     )
 
 

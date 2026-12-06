@@ -11,12 +11,28 @@
 
 {% if not days %}
   <div class="alert alert-info" role="status">
-    No tickets have been recorded yet. Daily totals will appear after a customer joins the queue.
+    {% if selected_service_id is not none %}
+      No tickets have been recorded for the selected service.
+    {% else %}
+      No tickets have been recorded yet. Daily totals will appear after a customer joins the queue.
+    {% endif %}
   </div>
 {% endif %}
 
 <section class="mb-4" aria-labelledby="daily-summary-title">
   <h2 id="daily-summary-title" class="h4 mb-3">Daily Summary</h2>
+  <form method="get" action="{{ url_for('staff_reports') }}" class="mb-3">
+    <label for="summary-service" class="form-label">Service</label>
+    <select id="summary-service" name="service_id" class="form-select w-auto"
+            onchange="this.form.submit()">
+      <option value="">All services</option>
+      {% for service in service_options %}
+        <option value="{{ service.id }}"{% if service.id == selected_service_id %} selected{% endif %}>
+          {{ service.name }}
+        </option>
+      {% endfor %}
+    </select>
+  </form>
   <div class="bg-white border rounded-3 overflow-hidden">
     <div class="table-responsive">
       <table class="table align-middle mb-0">

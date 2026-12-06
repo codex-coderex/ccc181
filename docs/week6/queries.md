@@ -79,6 +79,7 @@ WITH daily AS (
            COUNT(*) FILTER (WHERE status = 'no-show') AS no_show,
            COUNT(*) FILTER (WHERE status = 'left') AS left_queue
     FROM tickets
+    WHERE CAST(:service_id AS integer) IS NULL OR service_id = :service_id
     GROUP BY 1
 )
 SELECT day,
@@ -116,6 +117,8 @@ Report for November 30, 2026. The expected totals include the three tickets that
 | Query | Expected by hand | Actual | Match? |
 | --- | --- | --- | --- |
 | Daily summary, November 30 | Joined 8, served 5, no-show 0, left 1, served 62.5% | Joined 8, served 5, no-show 0, left 1, served 62.5% | Yes |
+| Daily Summary, Dec 6 - All services | Joined 4, served 1, no-show 2, left 1, served 25.0% | Joined 4, served 1, no-show 2, left 1, served 25.0% | Yes |
+| Daily Summary, Dec 6 - SIM Registration | Joined 1, served 1, no-show 0, left 0, served 100.0% | Joined 1, served 1, no-show 0, left 0, served 100.0% | Yes |
 | Today by service: SIM & eSIM Registration | 3 tickets | 3 tickets | Yes |
 | Today by service: Postpaid Mobile Applications | 2 tickets | 2 tickets | Yes |
 | Today by service: Bill Payment & Inquiry | 1 ticket | 1 ticket | Yes |
@@ -123,5 +126,6 @@ Report for November 30, 2026. The expected totals include the three tickets that
 | Today by service: Technical Support & Diagnostics | 1 ticket | 1 ticket | Yes |
 | Today by service: Home Fiber Broadband Applications | 0 tickets | 0 tickets | Yes |
 | Today by service: Line Activation | 0 tickets | 0 tickets | Yes |
+
 
 
