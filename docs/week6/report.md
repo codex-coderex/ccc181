@@ -239,7 +239,7 @@ The API lets another client, such as the Flutter app, use SignalQ's queue featur
 
 ## 8. Tests
 
-I ran the exported collection in Postman. The Collection Runner completed 34 tests with no failures or errors.
+I ran the exported collection in Postman. The Collection Runner completed 51 tests with no failures or errors.
 
 ![Postman Collection Runner results](screenshots/postman_results.png)
 
